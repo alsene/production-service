@@ -1,20 +1,17 @@
 package com.production.api.controlleur;
 
-import com.production.api.model.Profil;
-import com.production.api.model.Utilisateur;
-import com.production.api.model.dto.ProfilDTO;
-import com.production.api.model.dto.UtilisateurDTO;
-import com.production.api.model.mapper.ProfilMapper;
-import com.production.api.model.mapper.UtilisateurMapper;
-import com.production.api.service.FacadeProductionService;
-import com.production.api.service.SrvProduit;
-import com.production.api.service.SrvProfil;
-import com.production.api.service.SrvUtilisateur;
+import com.production.api.model.*;
+import com.production.api.model.dto.*;
+import com.production.api.model.mapper.*;
+import com.production.api.service.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
@@ -28,8 +25,23 @@ public class CtrlAdministration {
     private final FacadeProductionService facadeProductionService;
     private final SrvUtilisateur srvUtilisateur;
     private final SrvProfil srvProfil;
+    private final SrvEmploye srvEmploye;
+    private final SrvEmployeur srvEmployeur;
+    private final SrvConge srvConge;
+    private final SrvDiplome srvDiplome;
+    private final SrvDepartement srvDepartement;
+    private final SrvRole srvRole;
+    private final SrvEtude srvEtude;
     private final UtilisateurMapper utilisateurMapper;
     private final ProfilMapper profilMapper;
+    private final EmployeMapper employeMapper;
+    private final EmployeurMapper employeurMapper;
+    private final CongeMapper congeMapper;
+    private final DossierEmployeMapper dossierEmployeMapper;
+    private final DiplomeMapper diplomeMapper;
+    private final DepartementMapper departementMapper;
+    private final RoleMapper roleMapper;
+    private final EtudeMapper etudeMapper;
 
 
     @PostMapping(value = "/ajouterUtilisateur")
@@ -106,5 +118,339 @@ public class CtrlAdministration {
 
         List<Profil> profils = srvProfil.getAllProfilsFromDB().block();
         return ResponseEntity.ok(profils);
+    }
+
+    @PostMapping(
+            value = "/ajouterDossierEmploye",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<Employe> ajouterDossierEmploye(
+            @RequestPart("workflow") String workflow,
+            @RequestPart(value = "cvFile", required = false)
+            MultipartFile cvFile
+    ) {
+        log.info("POST /api/production/endpoint/administration/v1/ajouterDossierEmploye called");
+        ObjectMapper mapper = new ObjectMapper();
+        try {
+            DossierEmployeDTO dossierEmployeDTO = mapper.readValue(workflow, DossierEmployeDTO.class);
+            EmployeDTO employeDTO = dossierEmployeMapper.toEmployeDTO(dossierEmployeDTO);
+
+            if (cvFile != null && cvFile.getOriginalFilename() != null) {
+                employeDTO.setCvData(cvFile.getOriginalFilename());
+            }
+
+            employeDTO.setIdUserCreation(1L);
+            employeDTO.setIdUserModification(1L);
+            Employe employe = employeMapper.toEntity(employeDTO);
+            Employe addedEmploye = srvEmploye.ajouterEmploye(employe).block();
+
+            return ResponseEntity.ok(addedEmploye);
+
+        } catch (Exception e) {
+            log.error("Erreur lors de l'ajout du dossier employe", e);
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    /*@PostMapping(
+            value = "/modifierDossierEmploye1",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+  public ResponseEntity<Employe> modifierDossierEmploye(
+            @RequestPart("workflow") String workflow,
+            @RequestPart(value = "cvFile", required = false)
+            MultipartFile cvFile
+    ) {
+        log.info("POST /api/production/endpoint/administration/v1/modifierDossierEmploye called (multipart)");
+        ObjectMapper mapper = new ObjectMapper();
+        try {
+            DossierEmployeDTO dossierEmployeDTO = mapper.readValue(workflow, DossierEmployeDTO.class);
+            EmployeDTO employeDTO = dossierEmployeMapper.toEmployeDTO(dossierEmployeDTO);
+
+            if (employeDTO == null || employeDTO.getId() == null) {
+                return ResponseEntity.badRequest().build();
+            }
+
+            if (cvFile != null && cvFile.getOriginalFilename() != null) {
+                employeDTO.setCvData(cvFile.getOriginalFilename());
+            }
+
+            employeDTO.setIdUserModification(1L);
+            Employe updatedEmploye = srvEmploye.modifierEmploye(employeDTO).block();
+
+            return ResponseEntity.ok(updatedEmploye);
+
+        } catch (Exception e) {
+            log.error("Erreur lors de la modification du dossier employe", e);
+            return ResponseEntity.badRequest().build();
+        }
+    }*/
+
+    @PostMapping(value = "/modifierDossierEmploye", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<DossierEmployeDTO> modifierDossierEmployeJson(@RequestBody DossierEmployeDTO dossierEmployeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/modifierDossierEmploye called (json)");
+
+        EmployeDTO employeDTO = dossierEmployeMapper.toEmployeDTO(dossierEmployeDTO);
+        if (employeDTO == null || employeDTO.getId() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        employeDTO.setIdUserModification(1L);
+        Employe updatedEmploye = srvEmploye.modifierEmploye(employeDTO).block();
+        EmployeDTO updatedEmployeDTO = employeMapper.toEmployeDTO(updatedEmploye);
+
+        return ResponseEntity.ok(dossierEmployeMapper.toDossierEmployeDTO(updatedEmployeDTO));
+    }
+
+    @PostMapping(value = "/supprimerDossierEmploye")
+    public ResponseEntity<Void> supprimerDossierEmploye(@RequestBody DossierEmployeDTO dossierEmployeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/supprimerDossierEmploye called");
+
+        EmployeDTO employeDTO = dossierEmployeMapper.toEmployeDTO(dossierEmployeDTO);
+        if (employeDTO == null || employeDTO.getId() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        srvEmploye.supprimerEmploye(employeDTO.getId()).block();
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping(value = "/afficherDossiersEmployes")
+    public ResponseEntity<List<DossierEmployeDTO>> afficherEmployes() {
+        log.info("GET /api/production/endpoint/administration/v1/afficherDossiersEmployes called");
+
+        List<Employe> employes = srvEmploye.getAllEmployesFromDB().block();
+        List<EmployeDTO> employeDTOS = employeMapper.toEmployeDTOList(employes);
+        List<DossierEmployeDTO> dossierEmployeDTOS = dossierEmployeMapper.toDossierEmployeDTOList(employeDTOS);
+        return ResponseEntity.ok(dossierEmployeDTOS);
+    }
+
+    @PostMapping(value = "/ajouterEmployeur")
+    public ResponseEntity<Employeur> ajouterEmployeur(@RequestBody EmployeurDTO employeurDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/ajouterEmployeur called");
+
+        employeurDTO.setIdUserCreation(1L);
+        employeurDTO.setIdUserModification(1L);
+        Employeur employeur = employeurMapper.toEntity(employeurDTO);
+        Employeur addedEmployeur = srvEmployeur.ajouterEmployeur(employeur).block();
+
+        return ResponseEntity.ok(addedEmployeur);
+    }
+
+    @PostMapping(value = "/modifierEmployeur")
+    public ResponseEntity<Employeur> modifierEmployeur(@RequestBody EmployeurDTO employeurDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/modifierEmployeur called");
+
+        employeurDTO.setIdUserModification(1L);
+        Employeur updatedEmployeur = srvEmployeur.modifierEmployeur(employeurDTO).block();
+
+        return ResponseEntity.ok(updatedEmployeur);
+    }
+
+    @PostMapping(value = "/supprimerEmployeur")
+    public ResponseEntity<Void> supprimerEmployeur(@RequestBody EmployeurDTO employeurDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/supprimerEmployeur called");
+
+        srvEmployeur.supprimerEmployeur(employeurDTO.getId()).block();
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping(value = "/afficherEmployeurs")
+    public ResponseEntity<List<Employeur>> afficherEmployeurs() {
+        log.info("GET /api/production/endpoint/administration/v1/afficherEmployeurs called");
+
+        List<Employeur> employeurs = srvEmployeur.getAllEmployeursFromDB().block();
+        return ResponseEntity.ok(employeurs);
+    }
+
+    @PostMapping(value = "/ajouterConge")
+    public ResponseEntity<Conge> ajouterConge(@RequestBody CongeDTO congeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/ajouterConge called");
+
+        congeDTO.setIdUserCreation(1L);
+        congeDTO.setIdUserModification(1L);
+        Conge conge = congeMapper.toEntity(congeDTO);
+        Conge addedConge = srvConge.ajouterConge(conge).block();
+
+        return ResponseEntity.ok(addedConge);
+    }
+
+    @PostMapping(value = "/modifierConge")
+    public ResponseEntity<Conge> modifierConge(@RequestBody CongeDTO congeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/modifierConge called");
+
+        congeDTO.setIdUserModification(1L);
+        Conge updatedConge = srvConge.modifierConge(congeDTO).block();
+
+        return ResponseEntity.ok(updatedConge);
+    }
+
+    @PostMapping(value = "/supprimerConge")
+    public ResponseEntity<Void> supprimerConge(@RequestBody CongeDTO congeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/supprimerConge called");
+
+        srvConge.supprimerConge(congeDTO.getId()).block();
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping(value = "/afficherConges")
+    public ResponseEntity<List<Conge>> afficherConges() {
+        log.info("GET /api/production/endpoint/administration/v1/afficherConges called");
+
+        List<Conge> conges = srvConge.getAllCongesFromDB().block();
+        return ResponseEntity.ok(conges);
+    }
+
+
+    @PostMapping(value = "/ajouterDiplome")
+    public ResponseEntity<Diplome> ajouterDiplome(@RequestBody DiplomeDTO diplomeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/ajouterDiplome called");
+
+        diplomeDTO.setIdUserCreation(1L);
+        diplomeDTO.setIdUserModification(1L);
+        Diplome diplome = diplomeMapper.toEntity(diplomeDTO);
+        Diplome addedDiplome = srvDiplome.ajouterDiplome(diplome).block();
+
+        return ResponseEntity.ok(addedDiplome);
+    }
+
+    @PostMapping(value = "/modifierDiplome")
+    public ResponseEntity<Diplome> modifierDiplome(@RequestBody DiplomeDTO diplomeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/modifierDiplome called");
+
+        diplomeDTO.setIdUserModification(1L);
+        Diplome updatedDiplome = srvDiplome.modifierDiplome(diplomeDTO).block();
+
+        return ResponseEntity.ok(updatedDiplome);
+    }
+
+    @PostMapping(value = "/supprimerDiplome")
+    public ResponseEntity<Void> supprimerDiplome(@RequestBody DiplomeDTO diplomeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/supprimerDiplome called");
+
+        srvDiplome.supprimerDiplome(diplomeDTO.getId()).block();
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping(value = "/afficherDiplomes")
+    public ResponseEntity<List<Diplome>> afficherDiplomes() {
+        log.info("GET /api/production/endpoint/administration/v1/afficherDiplomes called");
+
+        List<Diplome> diplomes = srvDiplome.getAllDiplomesFromDB().block();
+        return ResponseEntity.ok(diplomes);
+    }
+
+    @PostMapping(value = "/ajouterDepartement")
+    public ResponseEntity<Departement> ajouterDepartement(@RequestBody DepartementDTO departementDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/ajouterDepartement called");
+
+        departementDTO.setIdUserCreation(1L);
+        departementDTO.setIdUserModification(1L);
+        Departement departement = departementMapper.toEntity(departementDTO);
+        Departement addedDepartement = srvDepartement.ajouterDepartement(departement).block();
+
+        return ResponseEntity.ok(addedDepartement);
+    }
+
+    @PostMapping(value = "/modifierDepartement")
+    public ResponseEntity<Departement> modifierDepartement(@RequestBody DepartementDTO departementDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/modifierDepartement called");
+
+        departementDTO.setIdUserModification(1L);
+        Departement updatedDepartement = srvDepartement.modifierDepartement(departementDTO).block();
+
+        return ResponseEntity.ok(updatedDepartement);
+    }
+
+    @PostMapping(value = "/supprimerDepartement")
+    public ResponseEntity<Void> supprimerDepartement(@RequestBody DepartementDTO departementDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/supprimerDepartement called");
+
+        srvDepartement.supprimerDepartement(departementDTO.getId()).block();
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping(value = "/afficherDepartements")
+    public ResponseEntity<List<Departement>> afficherDepartements() {
+        log.info("GET /api/production/endpoint/administration/v1/afficherDepartements called");
+
+        List<Departement> departements = srvDepartement.getAllDepartementsFromDB().block();
+        return ResponseEntity.ok(departements);
+    }
+
+    @PostMapping(value = "/ajouterRole")
+    public ResponseEntity<Role> ajouterRole(@RequestBody RoleDTO roleDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/ajouterRole called");
+
+        roleDTO.setIdUserCreation(1L);
+        roleDTO.setIdUserModification(1L);
+        Role role = roleMapper.toEntity(roleDTO);
+        Role addedRole = srvRole.ajouterRole(role).block();
+
+        return ResponseEntity.ok(addedRole);
+    }
+
+    @PostMapping(value = "/modifierRole")
+    public ResponseEntity<Role> modifierRole(@RequestBody RoleDTO roleDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/modifierRole called");
+
+        roleDTO.setIdUserModification(1L);
+        Role updatedRole = srvRole.modifierRole(roleDTO).block();
+
+        return ResponseEntity.ok(updatedRole);
+    }
+
+    @PostMapping(value = "/supprimerRole")
+    public ResponseEntity<Void> supprimerRole(@RequestBody RoleDTO roleDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/supprimerRole called");
+
+        srvRole.supprimerRole(roleDTO.getId()).block();
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping(value = "/afficherRoles")
+    public ResponseEntity<List<Role>> afficherRoles() {
+        log.info("GET /api/production/endpoint/administration/v1/afficherRoles called");
+
+        List<Role> roles = srvRole.getAllRolesFromDB().block();
+        return ResponseEntity.ok(roles);
+    }
+
+    @PostMapping(value = "/ajouterEtude")
+    public ResponseEntity<Etude> ajouterEtude(@RequestBody EtudeDTO etudeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/ajouterEtude called");
+
+        etudeDTO.setIdUserCreation(1L);
+        etudeDTO.setIdUserModification(1L);
+        Etude etude = etudeMapper.toEntity(etudeDTO);
+        Etude addedEtude = srvEtude.ajouterEtude(etude).block();
+
+        return ResponseEntity.ok(addedEtude);
+    }
+
+    @PostMapping(value = "/modifierEtude")
+    public ResponseEntity<Etude> modifierEtude(@RequestBody EtudeDTO etudeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/modifierEtude called");
+
+        etudeDTO.setIdUserModification(1L);
+        Etude updatedEtude = srvEtude.modifierEtude(etudeDTO).block();
+
+        return ResponseEntity.ok(updatedEtude);
+    }
+
+    @PostMapping(value = "/supprimerEtude")
+    public ResponseEntity<Void> supprimerEtude(@RequestBody EtudeDTO etudeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/supprimerEtude called");
+
+        srvEtude.supprimerEtude(etudeDTO.getId()).block();
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping(value = "/afficherEtudes")
+    public ResponseEntity<List<Etude>> afficherEtudes() {
+        log.info("GET /api/production/endpoint/administration/v1/afficherEtudes called");
+
+        List<Etude> etudes = srvEtude.getAllEtudesFromDB().block();
+        return ResponseEntity.ok(etudes);
     }
 }
