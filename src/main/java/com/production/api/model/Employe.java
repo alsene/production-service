@@ -1,9 +1,17 @@
 package com.production.api.model;
 
-import com.production.api.util.Status;
-import com.production.api.util.TypeContrat;
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "employe")
@@ -40,6 +48,9 @@ public class Employe extends AbstractEntity{
 
     @Column(name = "manager", columnDefinition = "boolean default false", nullable = false)
     private Boolean manager;
+
+    @Column(name = "solde_conges")
+    private String soldeConges; // Solde annuel par défaut
 
     @Column(name = "telephone")
     private String telephone;

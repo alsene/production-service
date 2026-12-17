@@ -3,16 +3,12 @@ package com.production.api.service;
 import com.production.api.model.Lot;
 import com.production.api.repository.LotRepository;
 import com.production.api.util.EnrichirLibelle;
-import com.production.api.util.JourJulien;
-import com.production.api.util.TypeLot;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
-import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @Slf4j

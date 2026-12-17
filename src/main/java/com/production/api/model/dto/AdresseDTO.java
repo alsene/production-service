@@ -1,7 +1,6 @@
 package com.production.api.model.dto;
 
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 
 @Data
 public class AdresseDTO {

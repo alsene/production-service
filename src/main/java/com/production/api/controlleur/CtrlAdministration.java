@@ -1,15 +1,60 @@
 package com.production.api.controlleur;
 
-import com.production.api.model.*;
-import com.production.api.model.dto.*;
-import com.production.api.model.mapper.*;
-import com.production.api.service.*;
+import com.production.api.model.DemandeConge;
+import com.production.api.model.Departement;
+import com.production.api.model.Diplome;
+import com.production.api.model.Employe;
+import com.production.api.model.Employeur;
+import com.production.api.model.Etude;
+import com.production.api.model.Profil;
+import com.production.api.model.Role;
+import com.production.api.model.Utilisateur;
+import com.production.api.model.dto.DemandeCongeDTO;
+import com.production.api.model.dto.DepartementDTO;
+import com.production.api.model.dto.DiplomeDTO;
+import com.production.api.model.dto.DossierEmployeDTO;
+import com.production.api.model.dto.EmployeDTO;
+import com.production.api.model.dto.EmployeurDTO;
+import com.production.api.model.dto.EtudeDTO;
+import com.production.api.model.dto.ProfilDTO;
+import com.production.api.model.dto.RoleDTO;
+import com.production.api.model.dto.UtilisateurDTO;
+import com.production.api.model.mapper.DemandeCongeMapper;
+import com.production.api.model.mapper.DepartementMapper;
+import com.production.api.model.mapper.DiplomeMapper;
+import com.production.api.model.mapper.DossierEmployeMapper;
+import com.production.api.model.mapper.EmployeMapper;
+import com.production.api.model.mapper.EmployeurMapper;
+import com.production.api.model.mapper.EtudeMapper;
+import com.production.api.model.mapper.ProfilMapper;
+import com.production.api.model.mapper.RoleMapper;
+import com.production.api.model.mapper.UtilisateurMapper;
+import com.production.api.service.FacadeProductionService;
+import com.production.api.service.SrvDemandeConge;
+import com.production.api.service.SrvDepartement;
+import com.production.api.service.SrvDiplome;
+import com.production.api.service.SrvEmploye;
+import com.production.api.service.SrvEmployeur;
+import com.production.api.service.SrvEtude;
+import com.production.api.service.SrvProduit;
+import com.production.api.service.SrvProfil;
+import com.production.api.service.SrvRole;
+import com.production.api.service.SrvUtilisateur;
+import com.production.api.util.StatutConge;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.ObjectMapper;
 
@@ -27,7 +72,7 @@ public class CtrlAdministration {
     private final SrvProfil srvProfil;
     private final SrvEmploye srvEmploye;
     private final SrvEmployeur srvEmployeur;
-    private final SrvConge srvConge;
+    private final SrvDemandeConge srvDemandeConge;
     private final SrvDiplome srvDiplome;
     private final SrvDepartement srvDepartement;
     private final SrvRole srvRole;
@@ -36,7 +81,7 @@ public class CtrlAdministration {
     private final ProfilMapper profilMapper;
     private final EmployeMapper employeMapper;
     private final EmployeurMapper employeurMapper;
-    private final CongeMapper congeMapper;
+    private final DemandeCongeMapper demandeCongeMapper;
     private final DossierEmployeMapper dossierEmployeMapper;
     private final DiplomeMapper diplomeMapper;
     private final DepartementMapper departementMapper;
@@ -152,39 +197,6 @@ public class CtrlAdministration {
         }
     }
 
-    /*@PostMapping(
-            value = "/modifierDossierEmploye1",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-    )
-  public ResponseEntity<Employe> modifierDossierEmploye(
-            @RequestPart("workflow") String workflow,
-            @RequestPart(value = "cvFile", required = false)
-            MultipartFile cvFile
-    ) {
-        log.info("POST /api/production/endpoint/administration/v1/modifierDossierEmploye called (multipart)");
-        ObjectMapper mapper = new ObjectMapper();
-        try {
-            DossierEmployeDTO dossierEmployeDTO = mapper.readValue(workflow, DossierEmployeDTO.class);
-            EmployeDTO employeDTO = dossierEmployeMapper.toEmployeDTO(dossierEmployeDTO);
-
-            if (employeDTO == null || employeDTO.getId() == null) {
-                return ResponseEntity.badRequest().build();
-            }
-
-            if (cvFile != null && cvFile.getOriginalFilename() != null) {
-                employeDTO.setCvData(cvFile.getOriginalFilename());
-            }
-
-            employeDTO.setIdUserModification(1L);
-            Employe updatedEmploye = srvEmploye.modifierEmploye(employeDTO).block();
-
-            return ResponseEntity.ok(updatedEmploye);
-
-        } catch (Exception e) {
-            log.error("Erreur lors de la modification du dossier employe", e);
-            return ResponseEntity.badRequest().build();
-        }
-    }*/
 
     @PostMapping(value = "/modifierDossierEmploye", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<DossierEmployeDTO> modifierDossierEmployeJson(@RequestBody DossierEmployeDTO dossierEmployeDTO) {
@@ -263,42 +275,65 @@ public class CtrlAdministration {
         return ResponseEntity.ok(employeurs);
     }
 
-    @PostMapping(value = "/ajouterConge")
-    public ResponseEntity<Conge> ajouterConge(@RequestBody CongeDTO congeDTO) {
-        log.info("POST /api/production/endpoint/administration/v1/ajouterConge called");
-
-        congeDTO.setIdUserCreation(1L);
-        congeDTO.setIdUserModification(1L);
-        Conge conge = congeMapper.toEntity(congeDTO);
-        Conge addedConge = srvConge.ajouterConge(conge).block();
-
-        return ResponseEntity.ok(addedConge);
+    // Soumettre une demande
+    @PostMapping("/employe/{employeId}")
+    public ResponseEntity<DemandeConge> creerDemande(
+            @PathVariable Long employeId,
+            @RequestBody DemandeConge demande) {
+        return ResponseEntity.ok(srvDemandeConge.soumettreDemande(employeId, demande));
     }
 
-    @PostMapping(value = "/modifierConge")
-    public ResponseEntity<Conge> modifierConge(@RequestBody CongeDTO congeDTO) {
-        log.info("POST /api/production/endpoint/administration/v1/modifierConge called");
-
-        congeDTO.setIdUserModification(1L);
-        Conge updatedConge = srvConge.modifierConge(congeDTO).block();
-
-        return ResponseEntity.ok(updatedConge);
+    // Approuver ou refuser une demande (ex: PATCH /api/conges/1/statut?valeur=APPROUVE)
+    @PatchMapping("/{id}/statut")
+    public ResponseEntity<DemandeConge> changerStatut(
+            @PathVariable Long id,
+            @RequestParam StatutConge valeur) {
+        return ResponseEntity.ok(srvDemandeConge.traiterDemande(id, valeur));
     }
 
-    @PostMapping(value = "/supprimerConge")
-    public ResponseEntity<Void> supprimerConge(@RequestBody CongeDTO congeDTO) {
-        log.info("POST /api/production/endpoint/administration/v1/supprimerConge called");
+    // Consulter l'historique d'un employé
+    @GetMapping("/employe/{employeId}")
+    public ResponseEntity<List<DemandeConge>> getCongesEmploye(@PathVariable Long employeId) {
+        return ResponseEntity.ok(srvDemandeConge.listerParEmploye(employeId));
+    }
 
-        srvConge.supprimerConge(congeDTO.getId()).block();
+
+    @PostMapping(value = "/ajouterDemandeConge")
+    public ResponseEntity<DemandeConge> ajouterDemandeConge(@RequestBody DemandeCongeDTO demandeCongeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/ajouterDemandeConge called");
+
+        demandeCongeDTO.setIdUserCreation(1L);
+        demandeCongeDTO.setIdUserModification(1L);
+        DemandeConge demandeConge = demandeCongeMapper.toEntity(demandeCongeDTO);
+        DemandeConge addedDemandeConge = srvDemandeConge.ajouterConge(demandeConge).block();
+
+        return ResponseEntity.ok(addedDemandeConge);
+    }
+
+    @PostMapping(value = "/modifierDemandeConge")
+    public ResponseEntity<DemandeConge> modifierDemandeConge(@RequestBody DemandeCongeDTO demandeCongeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/modifierDemandeConge called");
+
+        demandeCongeDTO.setIdUserModification(1L);
+        DemandeConge updatedDemandeConge = srvDemandeConge.modifierConge(demandeCongeDTO).block();
+
+        return ResponseEntity.ok(updatedDemandeConge);
+    }
+
+    @PostMapping(value = "/supprimerDemandeConge")
+    public ResponseEntity<Void> supprimerConge(@RequestBody DemandeCongeDTO demandeCongeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/supprimerDemandeConge called");
+
+        srvDemandeConge.supprimerConge(demandeCongeDTO.getId()).block();
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping(value = "/afficherConges")
-    public ResponseEntity<List<Conge>> afficherConges() {
-        log.info("GET /api/production/endpoint/administration/v1/afficherConges called");
+    @GetMapping(value = "/afficherDemandesConge")
+    public ResponseEntity<List<DemandeConge>> afficherDemandeConges() {
+        log.info("GET /api/production/endpoint/administration/v1/afficherDemandeConges called");
 
-        List<Conge> conges = srvConge.getAllCongesFromDB().block();
-        return ResponseEntity.ok(conges);
+        List<DemandeConge> demandeConges = srvDemandeConge.getAllCongesFromDB().block();
+        return ResponseEntity.ok(demandeConges);
     }
 
 

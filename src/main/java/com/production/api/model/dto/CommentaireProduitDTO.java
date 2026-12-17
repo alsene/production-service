@@ -1,7 +1,6 @@
 package com.production.api.model.dto;
 
 import com.production.api.model.Produit;
-import com.production.api.util.TypeProfil;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

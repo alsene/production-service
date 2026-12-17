@@ -19,9 +19,6 @@
  */
 package com.production.api.util;
 
-import java.util.Arrays;
-import java.util.List;
-
 public enum TypeProfil {
     SUPER_ADMINISTRATEUR, ADMINISTRATEUR, GESTIONNAIRE, SUPERVISEUR, OPERATEUR, ASSURANCE_QUALITE, COMPTABLE, CLIENT, PARTENAIRE, FOURNISSEUR;
 }

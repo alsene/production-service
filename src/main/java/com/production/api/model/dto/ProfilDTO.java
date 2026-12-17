@@ -1,7 +1,5 @@
 package com.production.api.model.dto;
 
-import com.production.api.util.TypeProfil;
-import jakarta.persistence.Column;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

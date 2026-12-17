@@ -1,6 +1,10 @@
 package com.production.api.util;
 
-import com.production.api.model.*;
+import com.production.api.model.Lot;
+import com.production.api.model.PoidsProduit;
+import com.production.api.model.Produit;
+import com.production.api.model.SiloTypeProduit;
+import com.production.api.model.StationLot;
 
 public final class EnrichirLibelle {
     public static void libelleLot(Lot lot) {

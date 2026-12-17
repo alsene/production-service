@@ -1,7 +1,15 @@
 package com.production.api.model.dto;
 
-import com.production.api.model.*;
-import jakarta.persistence.Column;
+import com.production.api.model.Client;
+import com.production.api.model.CommentaireProduit;
+import com.production.api.model.Lot;
+import com.production.api.model.PoidsProduit;
+import com.production.api.model.Silo;
+import com.production.api.model.SiloTypeProduit;
+import com.production.api.model.Station;
+import com.production.api.model.StationLot;
+import com.production.api.model.TypeProduit;
+import com.production.api.model.Utilisateur;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

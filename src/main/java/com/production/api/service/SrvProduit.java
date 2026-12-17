@@ -1,7 +1,7 @@
 package com.production.api.service;
 
 import com.production.api.client.ClientProduit;
-import com.production.api.model.*;
+import com.production.api.model.Produit;
 import com.production.api.model.dto.ProduitDTO;
 import com.production.api.model.mapper.ProduitMapper;
 import com.production.api.repository.ProduitRepository;
@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 

@@ -1,8 +1,13 @@
 package com.production.api.service;
 
-import com.production.api.model.*;
+import com.production.api.model.Client;
+import com.production.api.model.PoidsProduit;
+import com.production.api.model.Produit;
+import com.production.api.model.ResponseProduction;
+import com.production.api.model.Silo;
+import com.production.api.model.Station;
+import com.production.api.model.Utilisateur;
 import com.production.api.util.Retour;
-import com.production.api.util.TypeLot;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

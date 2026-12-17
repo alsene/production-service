@@ -2,7 +2,6 @@ package com.production.api.model.dto;
 
 import com.production.api.model.Lot;
 import com.production.api.model.Station;
-import jakarta.persistence.Transient;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

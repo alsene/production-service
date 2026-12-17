@@ -1,6 +1,10 @@
 package com.production.api.model.dto;
 
-import com.production.api.model.*;
+import com.production.api.model.Departement;
+import com.production.api.model.Diplome;
+import com.production.api.model.Employeur;
+import com.production.api.model.Etude;
+import com.production.api.model.Role;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -14,6 +18,7 @@ public class EmployeDTO extends AbstractDTO {
     private String email;
     private String dateNaissance;
     private String dateEmbauche;
+    private String soldeConges;
     private String responsable;
     private String telephone;
     private String numeroRue;

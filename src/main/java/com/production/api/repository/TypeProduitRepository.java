@@ -1,10 +1,7 @@
 package com.production.api.repository;
 
-import com.production.api.model.CommentaireProduit;
-import com.production.api.model.Lot;
 import com.production.api.model.TypeProduit;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

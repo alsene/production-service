@@ -1,6 +1,5 @@
 package com.production.api.service;
 
-import com.production.api.model.SiloTypeProduit;
 import com.production.api.model.StationLot;
 import com.production.api.repository.StationLotRepository;
 import com.production.api.util.EnrichirLibelle;
