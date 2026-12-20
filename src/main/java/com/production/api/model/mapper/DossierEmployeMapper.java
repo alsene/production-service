@@ -28,6 +28,7 @@ public interface DossierEmployeMapper {
     @Mapping(target = "prenom", source = "employer.prenom")
     @Mapping(target = "email", source = "employer.email")
     @Mapping(target = "dateNaissance", source = "employer.dateNaissance")
+    @Mapping(target = "dateEmbauche", source = "employer.dateEmbauche")
     @Mapping(target = "telephone", source = "employer.telephone")
     @Mapping(target = "status", source = "employer.status")
     @Mapping(target = "typeContrat", source = "employer.typeContrat")
@@ -57,7 +58,6 @@ public interface DossierEmployeMapper {
     @Mapping(target = "dateCreation", source = "employer.dateCreation")
     @Mapping(target = "dateModification", source = "employer.dateModification")
     @Mapping(target = "supprimer", source = "employer.supprimer")
-    @Mapping(target = "responsable", source = "employer.responsable")
     @Mapping(target = "manager", source = "employer.manager")
     EmployeDTO toEmployeDTO(DossierEmployeDTO source);
 

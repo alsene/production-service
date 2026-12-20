@@ -8,5 +8,6 @@ import lombok.EqualsAndHashCode;
 public class DepartementDTO extends AbstractDTO {
     private Long id;
     private String libelle;
+    private String description;
 }
 

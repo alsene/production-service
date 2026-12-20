@@ -2,6 +2,7 @@ package com.production.api.controlleur;
 
 import com.production.api.model.DemandeConge;
 import com.production.api.model.Departement;
+import com.production.api.model.DepartementEmploye;
 import com.production.api.model.Diplome;
 import com.production.api.model.Employe;
 import com.production.api.model.Employeur;
@@ -11,6 +12,8 @@ import com.production.api.model.Role;
 import com.production.api.model.Utilisateur;
 import com.production.api.model.dto.DemandeCongeDTO;
 import com.production.api.model.dto.DepartementDTO;
+import com.production.api.model.dto.DepartementEmployeDTO;
+import com.production.api.model.dto.DepartementsEmpployesDTO;
 import com.production.api.model.dto.DiplomeDTO;
 import com.production.api.model.dto.DossierEmployeDTO;
 import com.production.api.model.dto.EmployeDTO;
@@ -20,7 +23,9 @@ import com.production.api.model.dto.ProfilDTO;
 import com.production.api.model.dto.RoleDTO;
 import com.production.api.model.dto.UtilisateurDTO;
 import com.production.api.model.mapper.DemandeCongeMapper;
+import com.production.api.model.mapper.DepartementEmployeMapper;
 import com.production.api.model.mapper.DepartementMapper;
+import com.production.api.model.mapper.DepartementsEmpployesMapper;
 import com.production.api.model.mapper.DiplomeMapper;
 import com.production.api.model.mapper.DossierEmployeMapper;
 import com.production.api.model.mapper.EmployeMapper;
@@ -32,6 +37,7 @@ import com.production.api.model.mapper.UtilisateurMapper;
 import com.production.api.service.FacadeProductionService;
 import com.production.api.service.SrvDemandeConge;
 import com.production.api.service.SrvDepartement;
+import com.production.api.service.SrvDepartementEmploye;
 import com.production.api.service.SrvDiplome;
 import com.production.api.service.SrvEmploye;
 import com.production.api.service.SrvEmployeur;
@@ -40,19 +46,15 @@ import com.production.api.service.SrvProduit;
 import com.production.api.service.SrvProfil;
 import com.production.api.service.SrvRole;
 import com.production.api.service.SrvUtilisateur;
-import com.production.api.util.StatutConge;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -75,6 +77,9 @@ public class CtrlAdministration {
     private final SrvDemandeConge srvDemandeConge;
     private final SrvDiplome srvDiplome;
     private final SrvDepartement srvDepartement;
+    private final SrvDepartementEmploye srvDepartementEmploye;
+    private final DepartementEmployeMapper departementEmployeMapper;
+    private final DepartementsEmpployesMapper departementsEmpployesMapper;
     private final SrvRole srvRole;
     private final SrvEtude srvEtude;
     private final UtilisateurMapper utilisateurMapper;
@@ -228,13 +233,21 @@ public class CtrlAdministration {
     }
 
     @GetMapping(value = "/afficherDossiersEmployes")
-    public ResponseEntity<List<DossierEmployeDTO>> afficherEmployes() {
+    public ResponseEntity<List<DossierEmployeDTO>> afficherDossiersEmployes() {
         log.info("GET /api/production/endpoint/administration/v1/afficherDossiersEmployes called");
 
         List<Employe> employes = srvEmploye.getAllEmployesFromDB().block();
         List<EmployeDTO> employeDTOS = employeMapper.toEmployeDTOList(employes);
         List<DossierEmployeDTO> dossierEmployeDTOS = dossierEmployeMapper.toDossierEmployeDTOList(employeDTOS);
         return ResponseEntity.ok(dossierEmployeDTOS);
+    }
+
+    @GetMapping(value = "/afficherEmployes")
+    public ResponseEntity<List<Employe>> afficherEmployes() {
+        log.info("GET /api/production/endpoint/administration/v1/afficherEmployes called");
+
+        List<Employe> employes = srvEmploye.getAllEmployesFromDB().block();
+        return ResponseEntity.ok(employes);
     }
 
     @PostMapping(value = "/ajouterEmployeur")
@@ -275,28 +288,6 @@ public class CtrlAdministration {
         return ResponseEntity.ok(employeurs);
     }
 
-    // Soumettre une demande
-    @PostMapping("/employe/{employeId}")
-    public ResponseEntity<DemandeConge> creerDemande(
-            @PathVariable Long employeId,
-            @RequestBody DemandeConge demande) {
-        return ResponseEntity.ok(srvDemandeConge.soumettreDemande(employeId, demande));
-    }
-
-    // Approuver ou refuser une demande (ex: PATCH /api/conges/1/statut?valeur=APPROUVE)
-    @PatchMapping("/{id}/statut")
-    public ResponseEntity<DemandeConge> changerStatut(
-            @PathVariable Long id,
-            @RequestParam StatutConge valeur) {
-        return ResponseEntity.ok(srvDemandeConge.traiterDemande(id, valeur));
-    }
-
-    // Consulter l'historique d'un employé
-    @GetMapping("/employe/{employeId}")
-    public ResponseEntity<List<DemandeConge>> getCongesEmploye(@PathVariable Long employeId) {
-        return ResponseEntity.ok(srvDemandeConge.listerParEmploye(employeId));
-    }
-
 
     @PostMapping(value = "/ajouterDemandeConge")
     public ResponseEntity<DemandeConge> ajouterDemandeConge(@RequestBody DemandeCongeDTO demandeCongeDTO) {
@@ -306,7 +297,6 @@ public class CtrlAdministration {
         demandeCongeDTO.setIdUserModification(1L);
         DemandeConge demandeConge = demandeCongeMapper.toEntity(demandeCongeDTO);
         DemandeConge addedDemandeConge = srvDemandeConge.ajouterConge(demandeConge).block();
-
         return ResponseEntity.ok(addedDemandeConge);
     }
 
@@ -411,6 +401,45 @@ public class CtrlAdministration {
 
         List<Departement> departements = srvDepartement.getAllDepartementsFromDB().block();
         return ResponseEntity.ok(departements);
+    }
+
+    @PostMapping(value = "/ajouterDepartementEmploye")
+    public ResponseEntity<DepartementEmploye> ajouterDepartementEmploye(@RequestBody DepartementEmployeDTO departementEmployeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/ajouterDepartementEmploye called");
+        departementEmployeDTO.setIdUserCreation(1L);
+        departementEmployeDTO.setIdUserModification(1L);
+        DepartementEmploye departementEmploye = departementEmployeMapper.toEntity(departementEmployeDTO);
+        DepartementEmploye added = srvDepartementEmploye.ajouterDepartementEmploye(departementEmploye).block();
+        return ResponseEntity.ok(added);
+    }
+    @PostMapping(value = "/modifierDepartementEmploye")
+    public ResponseEntity<DepartementEmploye> modifierDepartementEmploye(@RequestBody DepartementEmployeDTO departementEmployeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/modifierDepartementEmploye called");
+        departementEmployeDTO.setIdUserModification(1L);
+        DepartementEmploye updated = srvDepartementEmploye.modifierDepartementEmploye(departementEmployeDTO).block();
+        return ResponseEntity.ok(updated);
+    }
+    @PostMapping(value = "/supprimerDepartementEmploye")
+    public ResponseEntity<Void> supprimerDepartementEmploye(@RequestBody DepartementEmployeDTO departementEmployeDTO) {
+        log.info("POST /api/production/endpoint/administration/v1/supprimerDepartementEmploye called");
+        srvDepartementEmploye.supprimerDepartementEmploye(departementEmployeDTO.getId()).block();
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping(value = "/afficherDepartementEmployes")
+    public ResponseEntity<List<DepartementEmploye>> afficherDepartementEmployes() {
+        log.info("GET /api/production/endpoint/administration/v1/afficherDepartementEmployes called");
+        List<DepartementEmploye> departementEmployes = srvDepartementEmploye.getAllDepartementEmployesFromDB().block();
+        return ResponseEntity.ok(departementEmployes);
+    }
+
+    @GetMapping(value = "/afficherResponsableDepartements")
+    public ResponseEntity<List<DepartementsEmpployesDTO>> afficherResponsableDepartements() {
+        log.info("GET /api/production/endpoint/administration/v1/afficherResponsableDepartements called");
+        List<Departement> departements = srvDepartement.getAllDepartementsFromDB().block();
+        List<Employe> employes = srvEmploye.getAllEmployesFromDB().block();
+        List<DepartementEmploye> departementEmployes = srvDepartementEmploye.getAllDepartementEmployesFromDB().block();
+        return ResponseEntity.ok(departementsEmpployesMapper.toDtoList(departements, departementEmployes, employes));
     }
 
     @PostMapping(value = "/ajouterRole")

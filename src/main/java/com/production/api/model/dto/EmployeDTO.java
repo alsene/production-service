@@ -19,7 +19,6 @@ public class EmployeDTO extends AbstractDTO {
     private String dateNaissance;
     private String dateEmbauche;
     private String soldeConges;
-    private String responsable;
     private String telephone;
     private String numeroRue;
     private String rue;

@@ -43,9 +43,6 @@ public class Employe extends AbstractEntity{
     @Column(name = "date_embauche")
     private String dateEmbauche;
 
-    @Column(name = "responsable")
-    private String responsable;
-
     @Column(name = "manager", columnDefinition = "boolean default false", nullable = false)
     private Boolean manager;
 

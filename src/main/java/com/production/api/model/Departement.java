@@ -25,4 +25,7 @@ public class Departement extends AbstractEntity{
 
     @Column(name = "libelle", nullable = false)
     private String libelle;
+
+    @Column(name = "description"/*, nullable = false*/)
+    private String description;
 }
