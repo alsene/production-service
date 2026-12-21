@@ -437,7 +437,7 @@ public class CtrlAdministration {
     public ResponseEntity<List<DepartementsEmpployesDTO>> afficherResponsableDepartements() {
         log.info("GET /api/production/endpoint/administration/v1/afficherResponsableDepartements called");
         List<Departement> departements = srvDepartement.getAllDepartementsFromDB().block();
-        List<Employe> employes = srvEmploye.getAllEmployesFromDB().block();
+        List<Employe> employes = srvEmploye.findAllEmployes().block();
         List<DepartementEmploye> departementEmployes = srvDepartementEmploye.getAllDepartementEmployesFromDB().block();
         return ResponseEntity.ok(departementsEmpployesMapper.toDtoList(departements, departementEmployes, employes));
     }

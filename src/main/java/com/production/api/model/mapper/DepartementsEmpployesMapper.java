@@ -3,6 +3,7 @@ import com.production.api.model.Departement;
 import com.production.api.model.DepartementEmploye;
 import com.production.api.model.Employe;
 import com.production.api.model.dto.DepartementsEmpployesDTO;
+import com.production.api.util.Status;
 import org.mapstruct.Mapper;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -53,16 +54,29 @@ public interface DepartementsEmpployesMapper {
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
+        long nbrEnConge = employesDuDepartement.values().stream()
+                .filter(e -> e.getStatus() != null && Status.En_CONGE.getValue().equalsIgnoreCase(e.getStatus().trim()))
+                .count();
+        long nbrEnTeleTravail = employesDuDepartement.values().stream()
+                .filter(e -> e.getStatus() != null && Status.TELE_TRAVAIL.getValue().equalsIgnoreCase(e.getStatus().trim()))
+                .count();
         long nbrActifs = employesDuDepartement.values().stream()
-                .filter(e -> e.getStatus() != null && "ACTIF".equalsIgnoreCase(e.getStatus().trim()))
+                .filter(e -> e.getStatus() != null && Status.ACTIF.getValue().equalsIgnoreCase(e.getStatus().trim()))
                 .count();
         DepartementsEmpployesDTO dto = new DepartementsEmpployesDTO();
+        dto.setEmployes(new ArrayList<>(employesDuDepartement.values()));
         dto.setLibelle(departement.getLibelle());
         dto.setDescription(departement.getDescription());
         dto.setResponsable(responsable == null ? null : nomComplet(responsable));
         dto.setNbrEmployes(String.valueOf(employesDuDepartement.size()));
         dto.setNbrActifs(String.valueOf(nbrActifs));
+        dto.setNbrEnConge(String.valueOf(nbrEnConge));
+        dto.setNbrEnTeleTravail(String.valueOf(nbrEnTeleTravail));
         return dto;
+    }
+    /** Compare le status (texte) de l'employe a un nom d'enum Status, sans tenir compte de la casse. */
+    default boolean aStatus(Employe employe, String statusAttendu) {
+        return employe.getStatus() != null && statusAttendu.equalsIgnoreCase(employe.getStatus().trim());
     }
     default String nomComplet(Employe employe) {
         String result = Stream.of(employe.getPrenom(), employe.getNom())

@@ -106,6 +106,12 @@ public class SrvEmploye {
             return employeRepository.findAll();
         });
     }
+    public Mono<List<Employe>> findAllEmployes() {
+        return Mono.fromCallable(() -> {
+            log.info("Fetching all employes from database sauf ceux non actifs");
+            return employeRepository.findAllEmployes();
+        });
+    }
     public Mono<List<Employe>> getEmployesByManager(Boolean manager) {
         return Mono.fromCallable(() -> {
             log.info("Fetching employes with manager = {}", manager);
