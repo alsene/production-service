@@ -30,6 +30,7 @@ public interface DossierEmployeMapper {
     @Mapping(target = "dateNaissance", source = "employer.dateNaissance")
     @Mapping(target = "dateEmbauche", source = "employer.dateEmbauche")
     @Mapping(target = "telephone", source = "employer.telephone")
+    @Mapping(target = "soldeConges", source = "employer.soldeConges")
     @Mapping(target = "status", source = "employer.status")
     @Mapping(target = "typeContrat", source = "employer.typeContrat")
     @Mapping(target = "numeroRue", source = "adresse.numero")
