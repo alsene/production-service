@@ -14,9 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Slf4j
@@ -99,6 +102,40 @@ public class SrvDemandeConge {
             log.info("Conge modifie avec id: {}", demandeCongeExistant.getId());
             return demandeCongeExistant;
         }).subscribeOn(Schedulers.boundedElastic());
+    }
+
+    /**
+     * Calcule le nombre de jours ouvrés entre deux dates incluses.
+     *
+     * @param dateDebut    Date de début du congé
+     * @param dateFin      Date de fin du congé
+     * @param demiJournee  Optionnel : retirer 0.5 jour (ex: début après-midi ou fin matin)
+     * @param joursFeries  Liste des jours fériés (chargés depuis la BDD)
+     * @return Nombre de jours décomptés
+     */
+    public double calculerJoursOuvres(LocalDate dateDebut, LocalDate dateFin, Set<LocalDate> joursFeries, boolean demiJournee) {
+
+        if (dateDebut == null || dateFin == null || dateFin.isBefore(dateDebut)) {
+            throw new IllegalArgumentException("La date de fin doit être postérieure ou égale à la date de début.");
+        }
+
+        long joursOuvres = dateDebut.datesUntil(dateFin.plusDays(1))
+                .filter(date -> !estWeekend(date))
+                .filter(date -> !joursFeries.contains(date))
+                .count();
+
+        double total = (double) joursOuvres;
+
+        if (demiJournee && total > 0) {
+            total -= 0.5;
+        }
+
+        return total;
+    }
+
+    private boolean estWeekend(LocalDate date) {
+        DayOfWeek jour = date.getDayOfWeek();
+        return jour == DayOfWeek.SATURDAY || jour == DayOfWeek.SUNDAY;
     }
 
     public Mono<Void> supprimerConge(Long id) {

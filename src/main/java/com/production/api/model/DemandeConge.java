@@ -1,6 +1,7 @@
 package com.production.api.model;
 
 import com.production.api.util.StatutConge;
+import com.production.api.util.TypeConge;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -25,16 +26,26 @@ public class DemandeConge extends AbstractEntity{
     @JoinColumn(name = "employe_id", nullable = false)
     private Employe employe;
 
+    @Column(name = "motif")
+    private String motif;
+
+    @Column(name = "date_demande")
+    private LocalDate dateDemande;
+
+    @Column(name = "nombre_jours")
+    private String nombreJours;
+
     @Column(name = "date_debut", nullable = false)
     private LocalDate dateDebut;
 
     @Column(name = "date_fin", nullable = false)
     private LocalDate dateFin;
 
-    @Column(name = "motif")
-    private String motif;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 20, nullable = false)
     private StatutConge status = StatutConge.EN_ATTENTE;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type_conge", length = 20, nullable = false)
+    private TypeConge typeConge = TypeConge.CONGE_PAYE;
 }

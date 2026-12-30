@@ -25,7 +25,8 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum TypeConge {
-    CONGE_AVEC_SOLDE("Congé avec solde"),
-    CONGE_SANS_SOLDE("Congé sans solde");
+    CONGE_PAYE("Congés payés"),
+    CONGE_SANS_SOLDE("Congé sans solde"),
+    CONGE_ABSENCE("Absence");
     private final String value;
 }
